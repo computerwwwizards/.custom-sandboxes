@@ -42,4 +42,4 @@ jobs:
           '
 
       - name: Execute Alloy model
-        run: java -jar alloy.jar exec -o - -c "*" model.als
+        run: java -jar alloy.jar exec -o - -t text -c "*" model.als
