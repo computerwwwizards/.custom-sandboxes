@@ -1,0 +1,45 @@
+name: Run Alloy 6.2 Model
+
+on:
+  workflow_dispatch:
+    inputs:
+      model_b64:
+        description: "Base64-encoded Alloy (.als) model"
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  run-alloy:
+    runs-on: ubuntu-latest
+    env:
+      ALLOY_VERSION: v6.2.0
+    steps:
+      - name: Set up JVM (Java 21)
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Download Alloy JAR
+        run: |
+          curl -fsSL \
+            "https://github.com/AlloyTools/org.alloytools.alloy/releases/download/${ALLOY_VERSION}/org.alloytools.alloy.dist.jar" \
+            -o alloy.jar
+
+      - name: Decode Base64 Alloy model
+        env:
+          MODEL_B64: ${{ inputs.model_b64 }}
+        run: |
+          python3 -c '
+          import base64, os, re
+          raw = re.sub(r"\s+", "", os.environ["MODEL_B64"])
+          raw = raw.replace("-", "+").replace("_", "/")
+          raw += "=" * (-len(raw) % 4)
+          with open("model.als", "wb") as f:
+              f.write(base64.b64decode(raw, validate=True))
+          '
+
+      - name: Execute Alloy model
+        run: java -jar alloy.jar exec -o - -c "*" model.als
